@@ -77,6 +77,12 @@ const ChatWindow = ({
                     messageId: message._id,
                     chatId: conversationId
                 });
+
+                if (document.visibilityState === "visible") {
+                    socket.emit("message_read", {
+                        chatId: conversationId
+                    });
+                }
             }
         };
 
@@ -100,6 +106,12 @@ const ChatWindow = ({
 
                 if (!cancelled) {
                     setMessages(response.data.messages);
+
+                    if (socket?.connected && document.visibilityState === "visible") {
+                        socket.emit("message_read", {
+                            chatId: conversationId
+                        });
+                    }
                 }
             } catch (err) {
                 if (!cancelled) {
@@ -134,19 +146,49 @@ const ChatWindow = ({
             );
         };
 
+        const handleMessagesRead = ({ chatId } = {}) => {
+            if (String(chatId) !== String(conversationId)) return;
+            setMessages((previous) =>
+                previous.map((message) => {
+                    const senderId = String(
+                        message.sender?._id || message.sender
+                    );
+                    return senderId === String(user._id)
+                        ? { ...message, status: "read" }
+                        : message;
+                })
+            );
+        };
+
         socket.on("message_status_updated", handleStatusUpdated);
+        socket.on("messages_read", handleMessagesRead);
 
         return () => {
             socket.off("message_status_updated", handleStatusUpdated);
+            socket.off("messages_read", handleMessagesRead);
         };
-    }, [socket]);
+    }, [socket, conversationId, user._id]);
 
     useEffect(() => {
         if (!socket || !conversationId) return;
 
-        socket.emit("message_read", {
-            chatId: conversationId
-        });
+        const markAsRead = () => {
+            if (document.visibilityState === "visible" && socket.connected) {
+                socket.emit("message_read", {
+                    chatId: conversationId
+                });
+            }
+        };
+
+        markAsRead();
+
+        window.addEventListener("focus", markAsRead);
+        document.addEventListener("visibilitychange", markAsRead);
+
+        return () => {
+            window.removeEventListener("focus", markAsRead);
+            document.removeEventListener("visibilitychange", markAsRead);
+        };
     }, [socket, conversationId]);
 
     useEffect(() => {

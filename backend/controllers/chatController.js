@@ -105,6 +105,18 @@ export const getMessages = async(req, res) => {
 
         messages.reverse();
 
+        // Mark unread messages sent by others as read
+        await Message.updateMany(
+            {
+                conversation: chatId,
+                sender: { $ne: req.userId },
+                status: { $ne: "read" }
+            },
+            {
+                $set: { status: "read" }
+            }
+        );
+
         return res.status(200).json({
             count: messages.length,
             messages

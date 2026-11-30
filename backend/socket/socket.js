@@ -229,6 +229,13 @@ export const registerSocketHandlers = (io) => {
           messageId: message._id.toString(),
           status: "delivered",
         });
+
+        if (message.sender) {
+          io.to(`user:${message.sender.toString()}`).emit("message_status_updated", {
+            messageId: message._id.toString(),
+            status: "delivered",
+          });
+        }
       } catch (error) {
         console.error("Delivery status error:", error);
       }
@@ -249,7 +256,7 @@ export const registerSocketHandlers = (io) => {
           conversation: chatId,
           sender: { $ne: userId },
           status: { $ne: "read" },
-        }).select("_id");
+        }).select("_id sender");
 
         await Message.updateMany(
           {
@@ -267,12 +274,27 @@ export const registerSocketHandlers = (io) => {
             messageId: message._id.toString(),
             status: "read",
           });
+          if (message.sender) {
+            io.to(`user:${message.sender.toString()}`).emit("message_status_updated", {
+              messageId: message._id.toString(),
+              status: "read",
+            });
+          }
         }
 
         io.to(`chat:${chatId}`).emit("messages_read", {
           chatId: chatId.toString(),
           readerId: userId,
         });
+
+        if (Array.isArray(conversation.participants)) {
+          for (const participantId of conversation.participants) {
+            io.to(`user:${participantId.toString()}`).emit("messages_read", {
+              chatId: chatId.toString(),
+              readerId: userId,
+            });
+          }
+        }
       } catch (error) {
         console.error("Read status error:", error);
       }

@@ -1510,9 +1510,11 @@ a:focus-visible {
 .message-status {
     display: inline-block;
     margin-left: 6px;
-    font-size: 12px;
+    font-size: 11.5px;
+    font-weight: 700;
     color: #94a3b8;
     user-select: none;
+    letter-spacing: -1.2px;
 }
 
 .message-status.delivered {
@@ -1520,7 +1522,8 @@ a:focus-visible {
 }
 
 .message-status.read {
-    color: #38bdf8;
+    color: #38bdf8 !important;
+    text-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
 }
 
 /* Message composer */
